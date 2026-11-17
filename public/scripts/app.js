@@ -18,9 +18,10 @@ const thresholdInput = document.querySelector("#confidence-threshold");
 const thresholdValue = document.querySelector("#threshold-value");
 const escalationCountdown = document.querySelector("#escalation-countdown");
 
+const ALERT_COOLDOWN_MS = 120_000;
 let model;
 let running = false;
-let detectionLatched = false;
+let lastAlertTime = 0;
 let stream;
 let countdownInterval;
 let activeCountdownAlertId;
@@ -104,17 +105,19 @@ async function runDetection() {
       predictionLabel.textContent =
         `${prediction.className}: ${(confidence * 100).toFixed(1)}%`;
 
-      if (matches && !detectionLatched) {
-        detectionLatched = true;
+      const cooldownRemaining = ALERT_COOLDOWN_MS - (Date.now() - lastAlertTime);
+      if (cooldownRemaining > 0) {
+        const secondsRemaining = Math.ceil(cooldownRemaining / 1000);
+        status.textContent =
+          `Alert already sent. Cooldown active (${secondsRemaining}s remaining).`;
+      } else if (matches) {
         status.textContent = "Matching class detected. Sending Telegram alert…";
         try {
           await triggerAlert(prediction.className, confidence);
+          lastAlertTime = Date.now();
         } catch (error) {
-          detectionLatched = false;
           status.textContent = error.message;
         }
-      } else if (!matches) {
-        detectionLatched = false;
       }
     } catch (error) {
       await stopDetection();
@@ -128,6 +131,7 @@ async function runDetection() {
 
 async function stopDetection() {
   running = false;
+  lastAlertTime = 0;
   stopLocationRefresh();
   startButton.disabled = false;
   stopButton.disabled = true;
@@ -149,7 +153,6 @@ startButton.addEventListener("click", async () => {
     stream = await startCamera(video);
     placeholder.hidden = true;
     running = true;
-    detectionLatched = false;
     stopButton.disabled = false;
     status.textContent = "Detection is running.";
     void runDetection();
