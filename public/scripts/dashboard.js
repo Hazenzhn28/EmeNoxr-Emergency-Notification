@@ -44,11 +44,11 @@ logoutButton.addEventListener("click", async () => {
       credentials: "same-origin"
     });
     if (!response.ok) throw new Error("Logout failed");
-    goToLogin();
+    window.location.replace("/");
   } catch {
     // Don't pretend the user is logged out if the cookie wasn't cleared.
     logoutButton.disabled = false;
-    logoutButton.textContent = "Logout failed, retry";
+    logoutButton.textContent = "Sign out failed. Retry";
   }
 });
 

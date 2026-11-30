@@ -124,7 +124,7 @@ Start the server:
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000), create an account, and sign in. Grant camera and (if desired) location permissions, configure the model’s alert class and confidence threshold, then start detection. For RTSP monitoring, add a camera from its RTSP/RTSPS URL and open its stream in the dashboard. The browser camera and geolocation APIs require a secure context; `localhost` is supported for local development.
+Open the [EmeNoxr overview](http://localhost:3000), create an account, and sign in to enter the monitoring console at `/console`. Grant camera and (if desired) location permissions, configure the model’s alert class and confidence threshold, then start detection. For RTSP monitoring, add a camera from its RTSP/RTSPS URL and open its stream in the console. The browser camera and geolocation APIs require a secure context; `localhost` is supported for local development.
 
 To run the test suite:
 

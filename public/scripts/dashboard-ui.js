@@ -52,7 +52,7 @@ function render() {
   }
 
   const labels = { idle: "Camera standby", monitoring: "Live monitoring", alert: "Seizure detected" };
-  const tones = { idle: null, monitoring: "teal", alert: "amber" };
+  const tones = { idle: null, monitoring: "teal", alert: "crimson" };
   setBadge($("camera-state-badge"), labels[state], tones[state]);
   setBadge($("monitor-badge"), { idle: "Idle", monitoring: "Monitoring", alert: "Alert" }[state], tones[state]);
   $("overlay-live").textContent = state === "idle" ? "Standby" : "Live";

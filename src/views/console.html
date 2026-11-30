@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07080A">
+    <title>Monitoring console · EmeNoxr</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="/styles/main.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+    <script type="module" src="/scripts/app.js"></script>
+    <script type="module" src="/scripts/dashboard-ui.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="console-shell console-topbar">
+        <a class="brand" href="/">
+          <span class="brand-mark"><img src="/emenoxr-logo.png" alt="" width="24" height="24"></span>
+          <span class="brand-name">EmeNoxr</span>
+        </a>
+        <div class="console-account" role="group" aria-label="Account">
+          <span id="user-name" class="account-name" hidden></span>
+          <button id="logout-button" class="secondary logout-button" type="button">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <p id="session-error" class="notice" role="alert" hidden></p>
+
+    <main class="console-shell dashboard-layout" hidden>
+      <div class="console-heading">
+        <h1>Monitoring console</h1>
+        <div class="header-status" role="group" aria-label="System status">
+          <span id="header-camera-badge" class="badge">Camera: off</span>
+          <span id="header-system-badge" class="badge">System: idle</span>
+        </div>
+      </div>
+      <section class="notice notice-row" aria-label="Safety notice">
+        <strong>Prototype only</strong>
+        <p>This is not a medical device or a substitute for emergency services. The “Call 999” action and timed emergency dispatch are simulated.</p>
+      </section>
+
+      <div class="column column-primary">
+        <section class="dashboard-card card-camera" aria-labelledby="camera-heading">
+          <div class="card-header">
+            <h2 id="camera-heading">Live camera</h2>
+            <div class="header-badges">
+              <span id="source-badge" class="badge">Source: Webcam</span>
+              <span id="camera-state-badge" class="badge">Camera standby</span>
+            </div>
+          </div>
+          <div id="camera-container" class="camera-container" data-state="idle">
+            <video id="camera" autoplay muted playsinline aria-label="Webcam preview"></video>
+            <img id="rtsp-view" alt="Live RTSP camera feed" hidden>
+            <div class="viewfinder" aria-hidden="true"></div>
+            <p id="camera-placeholder">Camera preview will appear here.</p>
+            <div class="overlay overlay-tl"><span class="live-indicator" aria-hidden="true"></span><span id="overlay-live">Standby</span></div>
+            <div class="overlay overlay-tr" id="overlay-connection">Disconnected</div>
+            <div class="overlay overlay-bl" id="overlay-detection">No detection</div>
+            <div class="overlay overlay-br" id="overlay-resolution"></div>
+          </div>
+        </section>
+
+        <section class="dashboard-card card-status" aria-labelledby="status-heading">
+          <div class="card-header">
+            <h2 id="status-heading">Detection status</h2>
+            <span id="monitor-badge" class="badge">Idle</span>
+          </div>
+          <dl class="status-grid">
+            <div><dt>Current prediction</dt><dd id="stat-class">—</dd></div>
+            <div><dt>Confidence</dt><dd id="stat-confidence">—</dd></div>
+            <div><dt>Last alert</dt><dd id="stat-last">—</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <div class="column column-secondary">
+        <section class="dashboard-card card-source" aria-labelledby="source-heading">
+          <div class="card-header"><h2 id="source-heading">Camera source</h2></div>
+
+          <div class="settings">
+            <label for="camera-select">Saved cameras</label>
+            <select id="camera-select" disabled>
+              <option value="">No cameras saved yet</option>
+            </select>
+          </div>
+
+          <div class="actions source-actions">
+            <button id="use-rtsp-button" type="button" disabled>Use RTSP camera</button>
+            <button id="use-webcam-button" class="secondary" type="button" disabled>Use webcam</button>
+          </div>
+          <p id="source-status" class="status" role="status" aria-live="polite"></p>
+
+          <details class="manage-cameras">
+            <summary>Manage cameras</summary>
+
+            <form id="add-camera-form" class="settings" novalidate>
+              <label for="camera-name">Camera name</label>
+              <input id="camera-name" name="camera-name" type="text" maxlength="80"
+                     autocomplete="off" placeholder="Living room" required>
+
+              <label for="camera-url">RTSP address</label>
+              <div class="input-with-action">
+                <input id="camera-url" name="camera-url" type="password" maxlength="2048"
+                       autocomplete="off" spellcheck="false" autocapitalize="off"
+                       aria-describedby="camera-url-hint" required>
+                <button id="toggle-url-button" class="secondary" type="button" aria-pressed="false">Show</button>
+              </div>
+              <p id="camera-url-hint" class="field-hint">
+                Example: rtsp://user:password@192.168.1.50:554/stream1. It is stored encrypted and never shown again.
+              </p>
+
+              <div id="camera-form-error" class="error" role="alert" aria-live="assertive"></div>
+              <button id="add-camera-button" type="submit">Add camera</button>
+            </form>
+
+            <ul id="camera-list" class="camera-list" aria-label="Your cameras"></ul>
+          </details>
+        </section>
+
+        <section class="dashboard-card card-controls" aria-labelledby="controls-heading">
+          <div class="card-header"><h2 id="controls-heading">Detection controls</h2></div>
+          <div class="actions">
+            <button id="start-button" type="button">Start detection</button>
+            <button id="stop-button" class="secondary" type="button" disabled>Stop</button>
+            <button id="simulate-detection-button" class="secondary" type="button" aria-describedby="simulation-hint" hidden>Simulate seizure detection</button>
+          </div>
+
+          <div class="settings">
+            <label for="alert-class">Alert class name</label>
+            <input id="alert-class" name="alert-class" value="Seizure" maxlength="80">
+
+            <label for="confidence-threshold">
+              Confidence threshold <output id="threshold-value" for="confidence-threshold">85%</output>
+            </label>
+            <input id="confidence-threshold" name="confidence-threshold" type="range"
+                   min="50" max="99" value="85">
+          </div>
+
+          <p id="model-error" class="status" role="alert" hidden></p>
+          <p id="status" class="status" role="status" aria-live="polite">Ready to start.</p>
+          <p id="prediction" class="prediction">Waiting for a prediction.</p>
+          <p id="escalation-countdown" class="status countdown" role="timer" aria-live="off" hidden></p>
+          <p id="simulation-hint" class="field-hint simulation-hint">Simulation sends a Telegram alert without starting the camera.</p>
+        </section>
+
+        <section class="dashboard-card card-telegram" aria-labelledby="test-heading">
+          <div class="card-header">
+            <div class="telegram-row">
+              <svg class="telegram-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3.5 2.5 11l6 2.2L18 6.5l-7.5 8.3V20l3-3.5 4.5 3 2.5-16Z"/></svg>
+              <h2 id="test-heading">Telegram integration</h2>
+            </div>
+          </div>
+          <p class="card-text">Send a clearly marked test message to the configured Telegram chat.</p>
+          <button id="test-alert-button" type="button">Send test Telegram alert</button>
+        </section>
+      </div>
+
+      <section class="dashboard-card history-card" aria-labelledby="incident-heading">
+        <div class="card-header">
+          <h2 id="incident-heading">Incident history</h2>
+          <button id="refresh-incidents-button" class="secondary" type="button">Refresh</button>
+        </div>
+        <div role="status">
+          <p id="incident-status" class="status loading-row">Loading incident history…</p>
+          <div id="incident-state"></div>
+        </div>
+        <div id="incident-table" class="table-scroll" role="region" aria-labelledby="incident-heading" tabindex="0" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Detection time</th>
+                <th scope="col">Alert time</th>
+                <th scope="col">Parent response</th>
+                <th scope="col">Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="incident-list"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/scripts/dashboard.js"></script>
+    <script type="module" src="/scripts/cameras.js"></script>
+  </body>
+</html>

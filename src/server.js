@@ -100,7 +100,10 @@ function requirePageLogin(req, res, next) {
   }
   res.redirect("/login.html");
 }
-app.get(["/", "/index.html"], requirePageLogin);
+app.get("/console", requirePageLogin, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.sendFile(path.join(__dirname, "views", "console.html"));
+});
 app.use(express.static(path.join(__dirname, "..", "public")));
 
 // PROTECTED + TENANT-SCOPED: user id comes only from the verified token.

@@ -1,6 +1,7 @@
 const INCIDENTS_ENDPOINT = "/api/incidents";
 
 const listEl = document.getElementById("incident-list");
+const tableEl = document.getElementById("incident-table");
 const stateEl = document.getElementById("incident-state");
 const statusEl = document.getElementById("incident-status");
 const refreshBtn = document.getElementById("refresh-incidents-button");
@@ -82,10 +83,8 @@ export async function loadIncidents({ silent = false } = {}) {
     }
 
     renderRows(incidents);
-    statusEl.hidden = incidents.length > 0;
-    statusEl.textContent = incidents.length
-      ? ""
-      : "No incidents recorded yet.";
+    tableEl.hidden = incidents.length === 0;
+    statusEl.hidden = true;
     if (incidents.length === 0) {
       showState(
         "empty",
@@ -97,6 +96,7 @@ export async function loadIncidents({ silent = false } = {}) {
   } catch (error) {
     console.error("Incident history error:", error);
     listEl.replaceChildren();
+    tableEl.hidden = true;
     statusEl.hidden = true;
     showState(
       "error",

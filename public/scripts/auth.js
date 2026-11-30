@@ -10,7 +10,15 @@ if (form) {
   const fullNameInput = form.querySelector("#fullName"); // only exists on the register page
   const errorBox = document.querySelector("#error-message");
   const submitButton = form.querySelector("#submit-button");
+  const togglePassword = form.querySelector("#toggle-password");
   const idleLabel = submitButton.textContent;
+
+  togglePassword.hidden = false;
+  togglePassword.addEventListener("click", () => {
+    const showPassword = passwordInput.type === "password";
+    passwordInput.type = showPassword ? "text" : "password";
+    togglePassword.textContent = showPassword ? "Hide password" : "Show password";
+  });
 
   function showError(message) {
     errorBox.textContent = message;
@@ -69,8 +77,7 @@ if (form) {
       const data = await response.json().catch(() => null);
 
       if (response.ok) {
-        // Cookie is already set by the server. replace() keeps /login.html out of Back history.
-        window.location.replace("/");
+        window.location.replace("/console");
         return;
       }
 
